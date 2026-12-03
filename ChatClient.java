@@ -4,7 +4,10 @@ import java.util.*;
 import java.awt.*;
 import java.awt.event.*;
 import javax.swing.*;
-
+/*
+javac ChatClient.java
+java ChatClient localhost 8000
+*/
 
 public class ChatClient {
     // Variáveis relacionadas com a interface gráfica --- * NÃO MODIFICAR *
@@ -62,7 +65,7 @@ public class ChatClient {
         // Se for necessário adicionar código de inicialização ao
         // construtor, deve ser colocado aqui
 
-
+        Socket clientSocket = new Socket(server, port);
 
     }
 
@@ -71,6 +74,7 @@ public class ChatClient {
     // na caixa de entrada
     public void newMessage(String message) throws IOException {
         // PREENCHER AQUI com código que envia a mensagem ao servidor
+        
 
 
 
@@ -79,7 +83,6 @@ public class ChatClient {
     
     // Método principal do objecto
     public void run() throws IOException {
-        // PREENCHER AQUI
 
 
 
