@@ -231,6 +231,8 @@ public class ChatServer { //servidor usa uma thread por cliente
 		if(message.charAt(0)=='/'&& message.charAt(1)!='/') {//se tem // entao passa para mensagem normal
 			//entao e um commando
 
+		System.out.println("got to command");
+
 			int space_pos=message.indexOf(' ');
 			String command;
 			if(space_pos==-1){//nao tem espacos logo e so uma palavra
@@ -241,8 +243,11 @@ public class ChatServer { //servidor usa uma thread por cliente
 			}
 			//agr temos command para saber qual commando
 
+
+		System.out.println("got to switch case command");
 			switch(command){
 				case "nick":
+		System.out.println("got to nick command");
 					if(space_pos==-1){
 						send2user(sender,"ERROR");
 						break;
@@ -313,6 +318,8 @@ public class ChatServer { //servidor usa uma thread por cliente
 		}
 
 		//message normal
+		System.out.println("got to normal message");
+
 
 		if(sender.state!=ClientState.INSIDE){
 			send2user(sender,"ERROR");
