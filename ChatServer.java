@@ -9,7 +9,9 @@ public class ChatServer { //servidor usa uma thread por cliente
   // A pre-allocated buffer for the received data
   static private final int bufsize = 16384;
 
-	private static TreeSet<String> names=new TreeSet<>();
+	private static Set<String> names=new HashSet<>();//todos os nomes aqui
+
+	private static Map<String,Set<ClientData>> salas=new HashMap<>();//salas e users la dentro
 
   //estados
  	private enum ClientState{
@@ -262,10 +264,46 @@ public class ChatServer { //servidor usa uma thread por cliente
 					}
 					names.add(newname);
 
+<<<<<<< HEAD
+=======
+					if(sender.state==ClientState.INIT){
+						sender.state=ClientState.OUTSIDE;
+					}
+					send2user(sender,"OK");
+
+
+>>>>>>> 4b2a54a (push pq queres ver como vai as salas)
 					break;
 				case "join":
+					if(sender.state==ClientState.INIT){
+						send2user(sender,"ERROR");
+						break;
+					}
+					if(space_pos==-1){
+						send2user(sender,"ERROR");
+						break;
+					}
+					String newroom=message.substring(space_pos+1);
+
+					if(newroom.length()==0||newroom.equals(sender.room)){
+						send2user(sender,"ERROR");
+						break;
+					}
+					if(!sender.room.equals("")){
+						takefromroom(sender,sender.room);
+					}
+					joinroom(sender,newroom);
+
+					send2user(sender,"OK");
+
 					break;
 				case "leave":
+					if(sender.state!=ClientState.INSIDE){
+						send2user(sender,"ERROR");
+						break;
+					}
+					takefromroom(sender,sender.room);
+
 					break;
 				case "bye":
 					break;
@@ -280,7 +318,16 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 		//message normal
 
+<<<<<<< HEAD
 		if(message.charAt(0)=='/') {
+=======
+		if(sender.state!=ClientState.INSIDE){
+			send2user(sender,"ERROR");
+			break;
+		}
+
+		if(message.charAt(0)=='/'){
+>>>>>>> 4b2a54a (push pq queres ver como vai as salas)
 			message=message.substring(1);
 		}
 	  
@@ -335,4 +382,19 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 		key.interestOps(key.interestOps()& ~SelectionKey.OP_WRITE);//remover a escrita
 	}
+
+
+	static private void takefromroom(CientData client,String roomName){
+		Set
+
+
+
+
+
+
+
+
+
+
+
 }
