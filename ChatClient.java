@@ -18,7 +18,9 @@ public class ChatClient {
 
     // Se for necessário adicionar variáveis ao objecto ChatClient, devem
     // ser colocadas aqui
-
+    private Socket clientSocket;
+    private DataOutputStream outToServer;
+    private BufferedReader inFromServer;
 
 
     
@@ -65,8 +67,9 @@ public class ChatClient {
         // Se for necessário adicionar código de inicialização ao
         // construtor, deve ser colocado aqui
 
-        Socket clientSocket = new Socket(server, port);
-
+        clientSocket = new Socket(server, port);
+        outToServer = new DataOutputStream(clientSocket.getOutputStream());
+        inFromServer = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
     }
 
 
@@ -74,17 +77,16 @@ public class ChatClient {
     // na caixa de entrada
     public void newMessage(String message) throws IOException {
         // PREENCHER AQUI com código que envia a mensagem ao servidor
-        
-
-
-
+        outToServer.writeBytes(message + "\n");
     }
 
     
     // Método principal do objecto
     public void run() throws IOException {
-
-
+        String inputmessage;
+        while((inputmessage = inFromServer.readLine())!=null) {
+            printMessage(inputmessage + "\n");
+        }
 
     }
     

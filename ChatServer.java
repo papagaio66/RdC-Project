@@ -5,7 +5,7 @@ import java.nio.channels.*;
 import java.nio.charset.*;
 import java.util.*;
 
-public class Multiplexserver { //servidor usa uma thread por cliente
+public class ChatServer { //servidor usa uma thread por cliente
   // A pre-allocated buffer for the received data
   static private final ByteBuffer buffer = ByteBuffer.allocate(16384);
 
