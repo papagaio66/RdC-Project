@@ -299,7 +299,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 	    // Prepare the message for broadcasting
 	    String outgoingMessage=
-		    sender.nickname+": "+message;
+		    "MESSAGE "+sender.nickname+" "+message;
 
 	    // Send to all connected clients
 	    for(SelectionKey key:selector.keys()){
@@ -336,7 +336,9 @@ public class ChatServer { //servidor usa uma thread por cliente
 		System.out.println("processando para: "+client.nickname);
 		while(!client.pendingOutput.isEmpty()){
 			ByteBuffer buffer=client.pendingOutput.peek();
-			sc.write(buffer);
+			int written=sc.write(buffer);
+
+			System.out.println("escrevi x bytes: "+written);
 
 			if(buffer.hasRemaining()){
 				return;//se ainda tem cenas para escrever so para
