@@ -19,7 +19,7 @@ public class ChatClient {
     // Se for necessário adicionar variáveis ao objecto ChatClient, devem
     // ser colocadas aqui
     private Socket clientSocket;
-    private DataOutputStream outToServer;
+    private Writer outToServer; //tipo Writer nao tem problemas com acento
     private BufferedReader inFromServer;
 
 
@@ -68,8 +68,8 @@ public class ChatClient {
         // construtor, deve ser colocado aqui
 
         clientSocket = new Socket(server, port);
-        outToServer = new DataOutputStream(clientSocket.getOutputStream());
-        inFromServer = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+        outToServer = new OutputStreamWriter(clientSocket.getOutputStream(), "UTF-8");
+        inFromServer = new BufferedReader(new InputStreamReader(clientSocket.getInputStream(), "UTF-8")); //maquinas novas nao precisa do UTF-8
     }
 
 
@@ -94,7 +94,8 @@ public class ChatClient {
 					break;
 			}
         }
-        outToServer.writeBytes(message + "\n");
+        outToServer.write(message + "\n");
+        outToServer.flush(); //sem o flush pode ficar preso no writer
     }
 
     
