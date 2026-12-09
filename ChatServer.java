@@ -90,24 +90,21 @@ public class ChatServer { //servidor usa uma thread por cliente
           // What kind of activity is it?
           if (key.isAcceptable()) { //NOVA LIGACAO
 
-            // It's an incoming connection.  Register this socket with
-            // the Selector so we can listen for input on it
-            Socket s = ss.accept();
-            System.out.println( "Got connection from "+s );
+            // It's an incoming connection.  Register this socket with the Selector
+            SocketChannel sc = ssc.accept();
+	    if(sc!=null){
+            	System.out.println("Got connection from "+sc);
 
-            // Make sure to make it non-blocking, so we can use a selector
-            // on it.
-            SocketChannel sc = s.getChannel();
-            sc.configureBlocking(false);
+		sc.configureBlocking(false);
 
-            // Register it with the selector, for reading
-	    // Register the client with the selector
+		//dar ler
 		SelectionKey clientKey=sc.register(selector, SelectionKey.OP_READ);
 
 		// Give this client its own data and input buffer
 		ClientData client=new ClientData();
 		client.key=clientKey;
 		clientKey.attach(client);//tem 2 sentidos client e chave
+	    }
 
 
           } else if (key.isReadable()) { //MENSAGENS DUM CLIENTE
@@ -258,6 +255,8 @@ public class ChatServer { //servidor usa uma thread por cliente
 		if(message.length()==0){//se so fez \n ignoramos
 			return;
 		}
+		//a mensagem(qualquer cena incluindo comandos) chegou aqui se printar algo
+		System.out.println("RECEIVED: " + message);
 
 		if(message.charAt(0)=='/'&& message.length()==1){//se mandou so / tratamos como um comando errado num special case para ser mais facil
 			send2user(sender,"ERROR");
@@ -295,7 +294,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 						break;
 					}
 					sender.nickname=newname;
-					if(oldname!=""){
+					if(!oldname.isEmpty()){
 						names.remove(oldname);
 					}
 					names.add(newname);
@@ -316,24 +315,28 @@ public class ChatServer { //servidor usa uma thread por cliente
 			}
 			return;//acabou o codigo dos comandos
 		}
+
+		//message normal
+
+		if(message.charAt(0)=='/'){
+			message=message.substring(1);
+		}
+
 	    // Prepare the message for broadcasting
 	    String outgoingMessage=
-		    sender.nickname+": "+message+"\n";
+		    sender.nickname+": "+message;
 
 	    // Send to all connected clients
 	    for(SelectionKey key:selector.keys()){
 
 		if(key.isValid() && key.channel()instanceof SocketChannel) {
 
-		    SocketChannel target =
-			    (SocketChannel) key.channel();
+			ClientData target=(ClientData) key.attachment();
 
-		    ByteBuffer outgoingBytes =
-			    StandardCharsets.UTF_8.encode(
-				    outgoingMessage
-			    );
+			//Vai enviar a mensagem para _aquele_
+			System.out.println("SEnding to: "+target.nickname);
 
-		    target.write(outgoingBytes);
+			send2user(target,outgoingMessage);
 		}
 	    }
 	}
@@ -351,6 +354,8 @@ public class ChatServer { //servidor usa uma thread por cliente
 		SocketChannel sc=(SocketChannel) key.channel();
 		ClientData client=(ClientData) key.attachment();
 
+		//vai mesmo enviar pra ele
+		System.out.println("processando para: "+client.nickname);
 		while(!client.pendingOutput.isEmpty()){
 			ByteBuffer buffer=client.pendingOutput.peek();
 			sc.write(buffer);
