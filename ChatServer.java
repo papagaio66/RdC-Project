@@ -9,6 +9,7 @@ public class ChatServer { //servidor usa uma thread por cliente
   // A pre-allocated buffer for the received data
   static private final int bufsize = 16384;
 
+	TreeSet names;
 
   //estados
  	private enum ClientState{
@@ -19,7 +20,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 
 
-	private static final class ClientData {
+	private static class ClientData {
 		private final ByteArrayOutputStream pendingInput=new ByteArrayOutputStream();
 
 		private final Queue<ByteBuffer> pendingOutput=new ArrayDeque<>();
@@ -28,6 +29,10 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 		private String nickname;
 		private String room;
+
+		private boolean hasroom;
+		private boolean onpriv;
+		private String whopriv;
 
 		private ClientState state=ClientState.INIT;
 	}
@@ -38,6 +43,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 
   static public void main(String args[]) throws Exception {
+	  names.clear();
     // Parse port from command line
     int port = Integer.parseInt(args[0]);
     
@@ -273,6 +279,24 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 			switch(command){
 				case "nick":
+					if(space_pos==-1){
+						send2user(sender,"ERROR");
+						break;
+					}
+					String newname=substring(space_pos+1);
+					if(newname.length()==0){
+						send2user(sender,"ERROR");
+						break;
+					}
+					String oldname=sender.nickname;
+
+					if(names.contains(newname)){//check primeiro para nao deixar trocar para mesmo nome
+						send2user(sender,"ERROR");
+						break;
+					}
+					sender.nickname=newname;
+					names.remove(oldname);names.add(newname);
+
 					break;
 				case "join":
 					break;
@@ -286,7 +310,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 					send2user(sender, "ERROR");
 					break;
 			}
-			return;
+			return;//acabou o codigo dos comandos
 		}
 	    // Prepare the message for broadcasting
 	    String outgoingMessage=
