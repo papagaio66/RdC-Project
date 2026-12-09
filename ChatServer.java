@@ -243,8 +243,11 @@ public class ChatServer { //servidor usa uma thread por cliente
 			}
 			//agr temos command para saber qual commando
 
+
+		System.out.println("got to switch case command");
 			switch(command){
 				case "nick":
+		System.out.println("got to nick command");
 					if(space_pos==-1){
 						send2user(sender,"ERROR");
 						break;
