@@ -12,6 +12,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 	private static Set<String> names=new HashSet<>();//todos os nomes aqui
 
 	private static Map<String,Set<ClientData>> salas=new HashMap<>();//salas e users la dentro
+	private static Map<String, ClientData> usersByName = new HashMap<>();
 
   //estados
  	private enum ClientState{
@@ -34,6 +35,9 @@ public class ChatServer { //servidor usa uma thread por cliente
 		private String whopriv="";
 
 		private ClientState state=ClientState.INIT;
+
+		private boolean closing = false;
+		private boolean detached = false;
 	}
 
   // Decoder for incoming text -- assume UTF-8
@@ -43,6 +47,8 @@ public class ChatServer { //servidor usa uma thread por cliente
 
   static public void main(String args[]) throws Exception {
 	  names.clear();
+	  salas.clear();
+	  usersByName.clear();
     // Parse port from command line
     int port = Integer.parseInt(args[0]);
     
@@ -115,19 +121,15 @@ public class ChatServer { //servidor usa uma thread por cliente
 
               // If the connection is dead, remove it from the selector
               // and close it
-              if (!ok) {
-                key.cancel();
-
-                Socket s = null;
-                try {
-                  s = sc.socket();
-                  System.out.println( "Closing connection to "+s );
-                  s.close();
-                } catch( IOException ie ) {
-                  System.err.println( "Error closing socket "+s+": "+ie );
-                }
               }
+		if (!ok) {
+		    ClientData client = (ClientData) key.attachment();
 
+		    detachClient(client);
+
+		    key.cancel();
+		    sc.close();
+		}
             } catch( IOException ie ) {
 
               // On exception, remove this channel from the selector
@@ -259,20 +261,31 @@ public class ChatServer { //servidor usa uma thread por cliente
 					}
 					String oldname=sender.nickname;
 
-					if(names.contains(newname)){//check primeiro para nao deixar trocar para mesmo nome
+					if(seder.nickname.equals(newname)){
+						send2user(sender,"OK");
+						break;
+					}
+
+					if(names.contains(newname)){
 						send2user(sender,"ERROR");
 						break;
 					}
 					sender.nickname=newname;
 					if(!oldname.isEmpty()){
 						names.remove(oldname);
+						usersByName.remove(oldname);
 					}
 					names.add(newname);
+					usersByName.put(newname,sender);
 
 					if(sender.state==ClientState.INIT){
 						sender.state=ClientState.OUTSIDE;
 					}
 					send2user(sender,"OK");
+
+					if(sender.state==ClientState.INSIDE){
+						broadcastToOthers(sender.room,sender,"NEWNICK "+oldname+" "+newname);
+					}
 
 					break;
 				case "join":
@@ -286,14 +299,22 @@ public class ChatServer { //servidor usa uma thread por cliente
 					}
 					String newroom=message.substring(space_pos+1);
 
-					if(newroom.length()==0||newroom.equals(sender.room)){
+					if(newroom.length()==0){
 						send2user(sender,"ERROR");
 						break;
 					}
+					if(newroom.equals(sender.room)&&sender.state==ClientState.INSIDE){
+						send2user(sender,"OK");
+						break;
+					}
+					String oldRoom=sender.room;
 					if(!sender.room.equals("")){
+						broadcastToOthers(oldRoom,sender,"LEFT "+sender.nickname);
 						takefromroom(sender,sender.room);
 					}
 					joinroom(sender,newroom);
+
+					broadcastToOthers(newroom,sender,"JOINED "+sender.nickname);
 
 					send2user(sender,"OK");
 
@@ -303,10 +324,18 @@ public class ChatServer { //servidor usa uma thread por cliente
 						send2user(sender,"ERROR");
 						break;
 					}
+					broadcastToOthers(sender.room,sender,"LEFT "+sender.nickname);
 					takefromroom(sender,sender.room);
+
+					send2user(sender,"OK");
 
 					break;
 				case "bye":
+					send2user(sender,"BYE");
+					detachClient(sender);
+					sender.closing=true;
+					sender.key.interestOps(SelectionKey.OP_WRITE);
+
 					break;
 				case "priv":
 					break;
@@ -365,6 +394,11 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 			client.pendingOutput.remove();//se ja escreveu aquele buffer todo ele tira da fila
 		}// so passa para baixo quando ja enviou tudo o que tinha a enviar
+		if (client.closing && client.pendingOutput.isEmpty()) {
+		    key.cancel();
+		    sc.close();
+		    return;
+		}
 
 		key.interestOps(key.interestOps()& ~SelectionKey.OP_WRITE);//remover a escrita
 	}
@@ -403,7 +437,49 @@ public class ChatServer { //servidor usa uma thread por cliente
 			send2user(client,outgoingMessage);
 		}
 	}
+	private static void broadcastToOthers(
+		String roomName,
+		ClientData excluded,
+		String message) {
 
+	    Set<ClientData> users = salas.get(roomName);
+
+
+	    for (ClientData user : users) {
+		if (user != excluded) {
+		    send2user(user, message);
+		}
+	    }
+	}
+
+	private static void detachClient(ClientData client) {
+
+	    if (client == null || client.detached) {
+		return;
+	    }
+
+	    client.detached = true;
+
+	    if (client.state == ClientState.INSIDE) {
+		String oldRoom = client.room;
+
+		broadcastToOthers(
+		    oldRoom,
+		    client,
+		    "LEFT " + client.nickname
+		);
+
+		takefromroom(client, oldRoom);
+	    }
+
+	    if (!client.nickname.isEmpty()) {
+		names.remove(client.nickname);
+
+		if (usersByName.get(client.nickname) == client) {
+		    usersByName.remove(client.nickname);
+		}
+	    }
+}
 
 
 
