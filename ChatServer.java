@@ -22,6 +22,10 @@ public class ChatServer { //servidor usa uma thread por cliente
 	private static final class ClientData {
 		private final ByteArrayOutputStream pendingInput=new ByteArrayOutputStream();
 
+		private final Queue<ByteBuffer> pendingOutput=new ArrayDeque<>();
+
+		private SelectionKey key;//a chave q o seleciona pq agr temos ClientData<->Key da pra mover entre eles
+
 		private String nickname;
 		private String room;
 
@@ -95,7 +99,10 @@ public class ChatServer { //servidor usa uma thread por cliente
 		SelectionKey clientKey=sc.register(selector, SelectionKey.OP_READ);
 
 		// Give this client its own data and input buffer
-		clientKey.attach(new ClientData());
+		ClientData client=new ClientData();
+		client.key=clientKey;
+		clientKey.attach(client);//tem 2 sentidos client e chave
+
 
           } else if (key.isReadable()) { //MENSAGENS DUM CLIENTE
 
@@ -252,9 +259,21 @@ public class ChatServer { //servidor usa uma thread por cliente
 			}
 			//agr temos command para saber qual commando
 
-
-
-
+			switch(command){
+				case "nick":
+					break;
+				case "join":
+					break;
+				case "leave":
+					break;
+				case "bye":
+					break;
+				case "priv":
+					break;
+				default:
+					send2user(sender, "ERROR");
+					break;
+			}
 		}
 	    // Prepare the message for broadcasting
 	    String outgoingMessage=
@@ -276,5 +295,13 @@ public class ChatServer { //servidor usa uma thread por cliente
 		    target.write(outgoingBytes);
 		}
 	    }
+	}
+
+	static private void send2user(ClientData user,String message){
+		ByteBuffer buffer=StandardCharsets.UTF_8.encode(message+"\n");
+
+		user.pendingOutput.add(buffer);
+
+		user.key.interestOps(user.key.interestOps()|SelectionKey.OP_WRITE);
 	}
 }
