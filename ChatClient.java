@@ -111,16 +111,12 @@ public class ChatClient {
         //Divide msg nos primeiros 2 espaços
         String[] splitmsg = msg.split(" ", 3);
 
-        if (splitmsg.length == 0) {
-            return;
-        }
-
         switch (splitmsg[0]) {
             case "OK": //o
                 //nada
                 break;
             case "ERROR": //o
-                printMessage("Mensagem de erro abc.\n");
+                printMessage("Erro: algo deu errado.\n");
                 break;
             case "MESSAGE": //o
                 if (splitmsg.length == 3) printMessage(splitmsg[1]+ ": " + splitmsg[2] + "\n");
@@ -135,7 +131,7 @@ public class ChatClient {
                 if (splitmsg.length == 2) printMessage(splitmsg[1]+ " saiu da sala.\n");
                 break;
             case "BYE": //o?
-                //nada?
+                printMessage("Saíste do chat.\n");
                 break;
             case "PRIVATE":
                 if (splitmsg.length == 3) printMessage("[PRIVADO] " + splitmsg[1] + ": " + splitmsg[2] + "\n");
