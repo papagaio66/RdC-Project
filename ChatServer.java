@@ -9,10 +9,25 @@ public class ChatServer { //servidor usa uma thread por cliente
   // A pre-allocated buffer for the received data
   static private final int bufsize = 16384;
 
+
+  //estados
+ 	private enum ClientState{
+		INIT,
+		OUTSIDE,
+		INSIDE
+	}
+
+
+
 	private static final class ClientData {
 		private final ByteArrayOutputStream pendingInput=new ByteArrayOutputStream();
+
 		private String nickname;
+		private String room;
+
+		private ClientState state=ClientState.INIT;
 	}
+
   // Decoder for incoming text -- assume UTF-8
   static private final Charset charset = Charset.forName("UTF8");
   static private final CharsetDecoder decoder = charset.newDecoder();
@@ -213,18 +228,12 @@ public class ChatServer { //servidor usa uma thread por cliente
 		
 		)throws IOException{
 
-	    // First complete message identifies the client
-	    if(sender.nickname==null){
+	//message
+	
+		if(message[0]=='/'){
+			//entao e um commando
 
-		sender.nickname=message.trim();
-
-		System.out.println(
-			"Client nickname: " + sender.nickname
-		);
-
-		return;
-	    }
-
+		}
 	    // Prepare the message for broadcasting
 	    String outgoingMessage=
 		    sender.nickname+": "+message+"\n";
