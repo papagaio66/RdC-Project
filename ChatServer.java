@@ -174,7 +174,6 @@ public class ChatServer { //servidor usa uma thread por cliente
     //get the client data only that one
     ClientData client=(ClientData) writerkey.attachment();
 
-
     ByteBuffer readBuffer=ByteBuffer.allocate(bufsize);
 
     int bytesRead=sc.read(readBuffer);
@@ -193,53 +192,29 @@ public class ChatServer { //servidor usa uma thread por cliente
 
     // Process every byte received
     while(readBuffer.hasRemaining()) {
-
-	byte nextByte=readBuffer.get();
-
-	if(nextByte=='\n'){
-
-		// A complete message has arrived
-		byte[] lineBytes =
-		client.pendingInput.toByteArray();
-
-		client.pendingInput.reset();
-
-		// Remove optional carriage return
-		int lineLength = lineBytes.length;
-
-		if(lineLength>0 && lineBytes[lineLength-1]=='\r'){
-			lineLength--;
-		}
-
-		// Decode the complete message
-		String message=new String(
-
-		lineBytes,
-		0,
-		lineLength,
-		StandardCharsets.UTF_8
-
-		);
-
-		// Process the complete message
-		processCompleteLine(
-
-		client,
-		selector,
-		message
-
-		);
-
-	} else {
-
-		// Save incomplete message data
-		client.pendingInput.write(nextByte);
-		}
-	}
-
-	return true;
-
+	    byte nextByte=readBuffer.get();
+	    if(nextByte=='\n') {
+		    // A complete message has arrived
+		    byte[] lineBytes = client.pendingInput.toByteArray();
+		    client.pendingInput.reset();
+		    // Remove optional carriage return
+		    int lineLength = lineBytes.length;
+		      if(lineLength>0 && lineBytes[lineLength-1]=='\r') {
+			      lineLength--;
+          }
+		    // Decode the complete message
+		    String message=new String(lineBytes, 0, lineLength, StandardCharsets.UTF_8);
+		    // Process the complete message
+		    processCompleteLine(client, selector, message);
+	    } 
+      else {
+		    // Save incomplete message data
+		    client.pendingInput.write(nextByte);
+		  }
+	  }
+	  return true;
   }
+  
 	// Processes one complete message
 	static private void processCompleteLine(
 
