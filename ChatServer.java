@@ -142,6 +142,17 @@ public class ChatServer { //servidor usa uma thread por cliente
               System.out.println( "Closed "+sc );
             }
           }
+
+
+	  //fazer output para o client receber o q lhe cabe receber
+		if(key.isValid() && key.isWritable()){
+			try{processOutput(key);}
+			catch(IOException ie){
+				key.cancel();
+				key.channel().close();
+			}
+		}
+
         }
 
         // We remove the selected keys, because we've dealt with them.
@@ -238,15 +249,16 @@ public class ChatServer { //servidor usa uma thread por cliente
 	//message
 	//
 	
-		if(message.lenght()==0){//se so fez \n ignoramos
+		if(message.length()==0){//se so fez \n ignoramos
 			return;
 		}
 
-		if(message.charAt(0)=='/'&& message.lenght()==1){//se mandou so / tratamos como um comando errado num special case para ser mais facil
-			return;//TODO
+		if(message.charAt(0)=='/'&& message.length()==1){//se mandou so / tratamos como um comando errado num special case para ser mais facil
+			send2user(sender,"ERROR");
+			return;
 		}
 	
-		if(message.charAt(0)=='/'&& message.charAt(1)!='/'){
+		if(message.charAt(0)=='/'&& message.charAt(1)!='/'){//se tem // entao passa para mensagem normal
 			//entao e um commando
 
 			int space_pos=message.indexOf(' ');
@@ -274,6 +286,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 					send2user(sender, "ERROR");
 					break;
 			}
+			return;
 		}
 	    // Prepare the message for broadcasting
 	    String outgoingMessage=
@@ -300,8 +313,28 @@ public class ChatServer { //servidor usa uma thread por cliente
 	static private void send2user(ClientData user,String message){
 		ByteBuffer buffer=StandardCharsets.UTF_8.encode(message+"\n");
 
-		user.pendingOutput.add(buffer);
+		user.pendingOutput.add(buffer);//mandamos a mensagem para escrever
 
-		user.key.interestOps(user.key.interestOps()|SelectionKey.OP_WRITE);
+		user.key.interestOps(user.key.interestOps()|SelectionKey.OP_WRITE);//adicionamos o write
+	}
+
+
+	static private void processOutput(SelectionKey key) throws IOException{
+		SocketChannel sc=(SocketChanel) key.channel();
+		CientData client=(ClientData) key.attachment();
+
+		while(!client.pendingOutput.isEmpty()){
+			ByteBuffer buffer=client.pendingOutput.peek();
+			sc.write(buffer);
+
+			if(buffer.hasRemaining()){
+				return;//se ainda tem cenas para escrever so para
+			}
+
+
+			client.pendingOutput.remove();//se ja escreveu aquele buffer todo ele tira da fila
+		}// so passa para baixo quando ja enviou tudo o que tinha a enviar
+
+		Key.interestOps(key.interestOps()& ~SelectionKey.OP_WRITE);//remover a escrita
 	}
 }
