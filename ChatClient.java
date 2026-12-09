@@ -77,6 +77,23 @@ public class ChatClient {
     // na caixa de entrada
     public void newMessage(String message) throws IOException {
         // PREENCHER AQUI com código que envia a mensagem ao servidor
+        if (message.isEmpty()) {
+            return;
+        }
+        if (message.charAt(0)=='/') {
+            String[] command = message.split(" ", 2);
+            switch(command[0]) {
+				case "/nick":
+				case "/join":
+				case "/leave":
+				case "/bye":
+				case "/priv":
+                    break;
+				default:
+					message = "/" + message;
+					break;
+			}
+        }
         outToServer.writeBytes(message + "\n");
     }
 
