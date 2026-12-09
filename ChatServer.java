@@ -342,6 +342,9 @@ public class ChatServer { //servidor usa uma thread por cliente
 	}
 
 	static private void send2user(ClientData user,String message){
+		if (user == null || user.key == null || !user.key.isValid()) {
+       		 return;
+		}
 		ByteBuffer buffer=StandardCharsets.UTF_8.encode(message+"\n");
 
 		user.pendingOutput.add(buffer);//mandamos a mensagem para escrever
