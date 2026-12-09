@@ -28,11 +28,8 @@ public class ChatServer { //servidor usa uma thread por cliente
 		private SelectionKey key;//a chave q o seleciona pq agr temos ClientData<->Key da pra mover entre eles
 
 		private String nickname="";
-		private String room;
-
-		private boolean hasroom;
-		private boolean onpriv;
-		private String whopriv;
+		private String room="";
+		private String whopriv="";
 
 		private ClientState state=ClientState.INIT;
 	}
