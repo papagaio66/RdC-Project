@@ -92,27 +92,23 @@ public class ChatServer { //servidor usa uma thread por cliente
 
             // It's an incoming connection.  Register this socket with the Selector
             SocketChannel sc = ssc.accept();
-	    if(sc!=null){
-            	System.out.println("Got connection from "+sc);
+            if(sc!=null) {
+              System.out.println("Got connection from "+sc);
+              sc.configureBlocking(false);
+              
+              //dar ler
+              SelectionKey clientKey=sc.register(selector, SelectionKey.OP_READ);
 
-		sc.configureBlocking(false);
-
-		//dar ler
-		SelectionKey clientKey=sc.register(selector, SelectionKey.OP_READ);
-
-		// Give this client its own data and input buffer
-		ClientData client=new ClientData();
-		client.key=clientKey;
-		clientKey.attach(client);//tem 2 sentidos client e chave
-	    }
-
-
-          } else if (key.isReadable()) { //MENSAGENS DUM CLIENTE
-
+              // Give this client its own data and input buffer
+              ClientData client=new ClientData();
+              client.key=clientKey;
+              clientKey.attach(client);//tem 2 sentidos client e chave
+            }
+          } 
+          else if (key.isReadable()) { //MENSAGENS DUM CLIENTE
             SocketChannel sc = null;
 
             try {
-
               // It's incoming data on a connection -- process it
               sc = (SocketChannel)key.channel();
 
@@ -146,16 +142,14 @@ public class ChatServer { //servidor usa uma thread por cliente
             }
           }
 
-
-	  //fazer output para o client receber o q lhe cabe receber
-		if(key.isValid() && key.isWritable()){
-			try{processOutput(key);}
-			catch(IOException ie){
-				key.cancel();
-				key.channel().close();
-			}
-		}
-
+          //fazer output para o client receber o q lhe cabe receber
+          if(key.isValid() && key.isWritable()){
+            try{processOutput(key);}
+            catch(IOException ie){
+              key.cancel();
+              key.channel().close();
+            }
+          }
         }
 
         // We remove the selected keys, because we've dealt with them.
@@ -217,15 +211,12 @@ public class ChatServer { //servidor usa uma thread por cliente
   
 	// Processes one complete message
 	static private void processCompleteLine(
-
 		ClientData sender,
 		Selector selector,
 		String message
-		
 		)throws IOException{
 
-	//message
-	//
+	  //message
 	
 		if(message.length()==0){//se so fez \n ignoramos
 			return;
@@ -233,12 +224,12 @@ public class ChatServer { //servidor usa uma thread por cliente
 		//a mensagem(qualquer cena incluindo comandos) chegou aqui se printar algo
 		System.out.println("RECEIVED: " + message);
 
-		if(message.charAt(0)=='/'&& message.length()==1){//se mandou so / tratamos como um comando errado num special case para ser mais facil
+		if(message.charAt(0)=='/'&& message.length()==1) {//se mandou so / tratamos como um comando errado num special case para ser mais facil
 			send2user(sender,"ERROR");
 			return;
 		}
 	
-		if(message.charAt(0)=='/'&& message.charAt(1)!='/'){//se tem // entao passa para mensagem normal
+		if(message.charAt(0)=='/'&& message.charAt(1)!='/') {//se tem // entao passa para mensagem normal
 			//entao e um commando
 
 			int space_pos=message.indexOf(' ');
@@ -274,7 +265,6 @@ public class ChatServer { //servidor usa uma thread por cliente
 					}
 					names.add(newname);
 
-
 					break;
 				case "join":
 					break;
@@ -293,32 +283,30 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 		//message normal
 
-		if(message.charAt(0)=='/'){
+		if(message.charAt(0)=='/') {
 			message=message.substring(1);
 		}
+	  
+    // Prepare the message for broadcasting
+	  String outgoingMessage=
+		  "MESSAGE "+sender.nickname+" "+message;
 
-	    // Prepare the message for broadcasting
-	    String outgoingMessage=
-		    "MESSAGE "+sender.nickname+" "+message;
+	  // Send to all connected clients
+	  for(SelectionKey key:selector.keys()) {
+      if(key.isValid() && key.channel()instanceof SocketChannel) {
+        ClientData target=(ClientData) key.attachment();
 
-	    // Send to all connected clients
-	    for(SelectionKey key:selector.keys()){
+        //Vai enviar a mensagem para _aquele_
+        System.out.println("SEnding to: "+target.nickname);
 
-		if(key.isValid() && key.channel()instanceof SocketChannel) {
-
-			ClientData target=(ClientData) key.attachment();
-
-			//Vai enviar a mensagem para _aquele_
-			System.out.println("SEnding to: "+target.nickname);
-
-			send2user(target,outgoingMessage);
-		}
-	    }
+        send2user(target,outgoingMessage);
+      }
+	  }
 	}
 
 	static private void send2user(ClientData user,String message){
 		if (user == null || user.key == null || !user.key.isValid()) {
-       		 return;
+      return;
 		}
 		ByteBuffer buffer=StandardCharsets.UTF_8.encode(message+"\n");
 
