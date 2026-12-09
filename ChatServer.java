@@ -314,11 +314,9 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 		//message normal
 
-		if(message.charAt(0)=='/') {
-
 		if(sender.state!=ClientState.INSIDE){
 			send2user(sender,"ERROR");
-			break;
+			return;
 		}
 
 		if(message.charAt(0)=='/'){
@@ -365,7 +363,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 	}
 
 
-	static private void takefromroom(CientData client,String roomName){
+	static private void takefromroom(ClientData client,String roomName){
 		Set<ClientData> users=salas.get(roomName);
 		users.remove(client);
 
@@ -388,7 +386,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 		client.state=ClientState.INSIDE;
 	}
 
-	private static void broadcast(ClientData sender,String m){
+	private static void broadcast(ClientData sender,String message){
 		Set<ClientData> users=salas.get(sender.room);
 
 		  String outgoingMessage=
