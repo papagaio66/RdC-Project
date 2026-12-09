@@ -264,15 +264,11 @@ public class ChatServer { //servidor usa uma thread por cliente
 					}
 					names.add(newname);
 
-<<<<<<< HEAD
-=======
 					if(sender.state==ClientState.INIT){
 						sender.state=ClientState.OUTSIDE;
 					}
 					send2user(sender,"OK");
 
-
->>>>>>> 4b2a54a (push pq queres ver como vai as salas)
 					break;
 				case "join":
 					if(sender.state==ClientState.INIT){
@@ -318,16 +314,12 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 		//message normal
 
-<<<<<<< HEAD
-		if(message.charAt(0)=='/') {
-=======
 		if(sender.state!=ClientState.INSIDE){
 			send2user(sender,"ERROR");
 			break;
 		}
 
 		if(message.charAt(0)=='/'){
->>>>>>> 4b2a54a (push pq queres ver como vai as salas)
 			message=message.substring(1);
 		}
 	  
@@ -397,4 +389,4 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 
 
-}
+	}

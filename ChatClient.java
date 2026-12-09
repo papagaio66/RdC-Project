@@ -21,7 +21,7 @@ public class ChatClient {
     private Socket clientSocket;
     private Writer outToServer; //tipo Writer nao tem problemas com acento
     private BufferedReader inFromServer;
-
+    private final Queue<String> comandos = new ConcurrentLinkedQueue<>();
 
     
     // Método a usar para acrescentar uma string à caixa de texto
@@ -88,6 +88,7 @@ public class ChatClient {
 				case "/leave":
 				case "/bye":
 				case "/priv":
+                    comandos.add(message);
                     break;
 				default:
 					message = "/" + message;
