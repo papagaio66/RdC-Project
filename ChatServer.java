@@ -314,6 +314,8 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 		//message normal
 
+		if(message.charAt(0)=='/') {
+
 		if(sender.state!=ClientState.INSIDE){
 			send2user(sender,"ERROR");
 			break;
@@ -324,20 +326,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 		}
 	  
     // Prepare the message for broadcasting
-	  String outgoingMessage=
-		  "MESSAGE "+sender.nickname+" "+message;
-
-	  // Send to all connected clients
-	  for(SelectionKey key:selector.keys()) {
-      if(key.isValid() && key.channel()instanceof SocketChannel) {
-        ClientData target=(ClientData) key.attachment();
-
-        //Vai enviar a mensagem para _aquele_
-        System.out.println("SEnding to: "+target.nickname);
-
-        send2user(target,outgoingMessage);
-      }
-	  }
+		broadcast(sender,message);
 	}
 
 	static private void send2user(ClientData user,String message){
@@ -377,16 +366,42 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 
 	static private void takefromroom(CientData client,String roomName){
-		Set
+		Set<ClientData> users=salas.get(roomName);
+		users.remove(client);
 
+		if(users.isEmpty()){
+			salas.remove(roomName);
+		}
 
-
-
-
-
-
-
-
-
-
+		client.room="";
+		client.state=ClientState.OUTSIDE;
 	}
+
+
+
+	static private void joinroom(ClientData client,String roomName){
+		Set<ClientData> users=salas.computeIfAbsent(roomName,k->new HashSet<>());//ate e fixe esta cena 
+
+		users.add(client);
+
+		client.room=roomName;
+		client.state=ClientState.INSIDE;
+	}
+
+	private static void broadcast(ClientData sender,String m){
+		Set<ClientData> users=salas.get(sender.room);
+
+		  String outgoingMessage=
+			  "MESSAGE "+sender.nickname+" "+message;
+		
+		for(ClientData client:users){
+			send2user(client,outgoingMessage);
+		}
+	}
+
+
+
+
+
+
+}
