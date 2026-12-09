@@ -85,7 +85,7 @@ public class ChatClient {
     public void run() throws IOException {
         String servermessage;
         while((servermessage = inFromServer.readLine())!=null) {
-            printMessage(servermessage + "\n");
+            processMessage(servermessage);
         }
 
     }
@@ -94,34 +94,37 @@ public class ChatClient {
         //Divide msg nos primeiros 2 espaços
         String[] splitmsg = msg.split(" ", 3);
 
-        if (parts.length == 0) {
+        if (splitmsg.length == 0) {
             return;
         }
 
         switch (splitmsg[0]) {
-            case "OK":
-
+            case "OK": //o
+                //nada
                 break;
-            case "ERROR":
-                
+            case "ERROR": //o
+                printMessage("Mensagem de erro abc.\n");
                 break;
-            case "MESSAGE":
-
+            case "MESSAGE": //o
+                if (splitmsg.length == 3) printMessage(splitmsg[1]+ ": " + splitmsg[2] + "\n");
                 break;
-            case "NEWNICK":
-
+            case "NEWNICK": //o
+                if (splitmsg.length == 3) printMessage(splitmsg[1] +" mudou de nome para " + splitmsg[2] + ".\n");
                 break;
-            case "JOINED":
-
+            case "JOINED": //o
+                if (splitmsg.length == 2) printMessage(splitmsg[1]+ " entrou na sala.\n");
                 break;
-            case "LEFT":
-
+            case "LEFT": //o
+                if (splitmsg.length == 2) printMessage(splitmsg[1]+ " saiu da sala.\n");
                 break;
-            case "BYE";
-
-                break;    
+            case "BYE": //o?
+                //nada?
+                break;
+            case "PRIVATE":
+                if (splitmsg.length == 3) printMessage("[PRIVADO] " + splitmsg[1] + ": " + splitmsg[2] + "\n");
+                break;
             default:
-                
+                //nada?
                 break;
         }
     }
