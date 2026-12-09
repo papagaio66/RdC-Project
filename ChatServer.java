@@ -314,8 +314,6 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 		//message normal
 
-		if(message.charAt(0)=='/') {
-
 		if(sender.state!=ClientState.INSIDE){
 			send2user(sender,"ERROR");
 			break;
