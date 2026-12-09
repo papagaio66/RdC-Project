@@ -9,7 +9,7 @@ public class ChatServer { //servidor usa uma thread por cliente
   // A pre-allocated buffer for the received data
   static private final int bufsize = 16384;
 
-	TreeSet names;
+	private static TreeSet<String> names=new TreeSet<>();
 
   //estados
  	private enum ClientState{
@@ -283,7 +283,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 						send2user(sender,"ERROR");
 						break;
 					}
-					String newname=substring(space_pos+1);
+					String newname=message.substring(space_pos+1);
 					if(newname.length()==0){
 						send2user(sender,"ERROR");
 						break;
@@ -344,8 +344,8 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 
 	static private void processOutput(SelectionKey key) throws IOException{
-		SocketChannel sc=(SocketChanel) key.channel();
-		CientData client=(ClientData) key.attachment();
+		SocketChannel sc=(SocketChannel) key.channel();
+		ClientData client=(ClientData) key.attachment();
 
 		while(!client.pendingOutput.isEmpty()){
 			ByteBuffer buffer=client.pendingOutput.peek();
@@ -359,6 +359,6 @@ public class ChatServer { //servidor usa uma thread por cliente
 			client.pendingOutput.remove();//se ja escreveu aquele buffer todo ele tira da fila
 		}// so passa para baixo quando ja enviou tudo o que tinha a enviar
 
-		Key.interestOps(key.interestOps()& ~SelectionKey.OP_WRITE);//remover a escrita
+		key.interestOps(key.interestOps()& ~SelectionKey.OP_WRITE);//remover a escrita
 	}
 }
