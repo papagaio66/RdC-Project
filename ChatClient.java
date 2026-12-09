@@ -83,13 +83,48 @@ public class ChatClient {
     
     // Método principal do objecto
     public void run() throws IOException {
-        String inputmessage;
-        while((inputmessage = inFromServer.readLine())!=null) {
-            printMessage(inputmessage + "\n");
+        String servermessage;
+        while((servermessage = inFromServer.readLine())!=null) {
+            printMessage(servermessage + "\n");
         }
 
     }
     
+    public void processMessage(String msg) {
+        //Divide msg nos primeiros 2 espaços
+        String[] splitmsg = msg.split(" ", 3);
+
+        if (parts.length == 0) {
+            return;
+        }
+
+        switch (splitmsg[0]) {
+            case "OK":
+
+                break;
+            case "ERROR":
+                
+                break;
+            case "MESSAGE":
+
+                break;
+            case "NEWNICK":
+
+                break;
+            case "JOINED":
+
+                break;
+            case "LEFT":
+
+                break;
+            case "BYE";
+
+                break;    
+            default:
+                
+                break;
+        }
+    }
 
     // Instancia o ChatClient e arranca-o invocando o seu método run()
     // * NÃO MODIFICAR *
