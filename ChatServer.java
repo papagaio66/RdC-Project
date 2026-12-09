@@ -27,7 +27,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 		private SelectionKey key;//a chave q o seleciona pq agr temos ClientData<->Key da pra mover entre eles
 
-		private String nickname;
+		private String nickname="";
 		private String room;
 
 		private boolean hasroom;
@@ -295,7 +295,11 @@ public class ChatServer { //servidor usa uma thread por cliente
 						break;
 					}
 					sender.nickname=newname;
-					names.remove(oldname);names.add(newname);
+					if(oldname!=""){
+						names.remove(oldname);
+					}
+					names.add(newname);
+
 
 					break;
 				case "join":
