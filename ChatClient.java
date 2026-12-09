@@ -87,9 +87,10 @@ public class ChatClient {
 				case "/nick":
 				case "/join":
 				case "/leave":
-				case "/bye":
 				case "/priv":
                     comandos.add(message);
+                    break;
+                case "/bye":
                     break;
 				default:
 					message = "/" + message;
@@ -116,10 +117,10 @@ public class ChatClient {
 
         switch (splitmsg[0]) {
             case "OK": //o
-                //nada
+                processOkError(true);
                 break;
             case "ERROR": //o
-                printMessage("Erro: algo deu errado.\n");
+                processOkError(false);
                 break;
             case "MESSAGE": //o
                 if (splitmsg.length == 3) printMessage(splitmsg[1]+ ": " + splitmsg[2] + "\n");
@@ -143,6 +144,40 @@ public class ChatClient {
                 //nada?
                 break;
         }
+    }
+
+    public void processOkError(boolean ok) {
+        String cmd = comandos.poll();
+        if (cmd == null) {
+            if (!ok) printMessage("Erro: algo deu errado.\n");
+            return;
+        }
+        String[] instr = cmd.split(" ", 3);
+        switch(instr[0]) {
+			case "/nick"://o
+                if (ok) printMessage("O teu nome é "+ instr[1] +".\n");
+                if (!ok) printMessage("Erro ao atribuir nome.\n");
+                break;
+            case "/join": //o
+                if (ok) printMessage("Entraste na sala " + instr[1] + ".\n");
+                if (instr.length>1) {
+                    if (!ok) printMessage("Erro ao entrar na sala " + instr[1] + ".\n");
+                    }
+                else 
+                    printMessage("Digite o nome da sala (/join NOME_DA_SALA).\n");
+                break;
+            case "/leave"://o
+                if (ok) printMessage("Saíste da sala.\n");
+                if (!ok) printMessage("Erro ao sair da sala.\n");
+                break;
+            case "/priv"://o
+                if (ok) printMessage("[PRIVADO para "+instr[1]+"] "+ instr[2]+"\n");
+                if (!ok) printMessage("Erro ao mandar mensagem privada.\n");
+                break;
+			default:
+				break;
+			}
+        return;
     }
 
     // Instancia o ChatClient e arranca-o invocando o seu método run()
