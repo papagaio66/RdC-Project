@@ -7,8 +7,12 @@ import java.util.*;
 
 public class ChatServer { //servidor usa uma thread por cliente
   // A pre-allocated buffer for the received data
-  static private final ByteBuffer buffer = ByteBuffer.allocate(16384);
+  static private final int bufsize = 16384;
 
+	private static final class ClientData {
+		private final ByteArrayOutputStream pendingInput=new ByteArrayOutputStream();
+		private String nickname;
+	}
   // Decoder for incoming text -- assume UTF-8
   static private final Charset charset = Charset.forName("UTF8");
   static private final CharsetDecoder decoder = charset.newDecoder();
@@ -72,7 +76,11 @@ public class ChatServer { //servidor usa uma thread por cliente
             sc.configureBlocking(false);
 
             // Register it with the selector, for reading
-            sc.register(selector, SelectionKey.OP_READ);
+	    // Register the client with the selector
+		SelectionKey clientKey=sc.register(selector, SelectionKey.OP_READ);
+
+		// Give this client its own data and input buffer
+		clientKey.attach(new ClientData());
 
           } else if (key.isReadable()) { //MENSAGENS DUM CLIENTE
 
@@ -126,39 +134,116 @@ public class ChatServer { //servidor usa uma thread por cliente
   // Just read the message from the socket and send it to stdout
   static private boolean processInput(SelectionKey writerkey, Selector selector) throws IOException {
     SocketChannel sc = (SocketChannel)writerkey.channel();
-    // Read the message to the buffer
-    buffer.clear(); //a posicao do buffer=0
-    sc.read(buffer); // posicao vai para a quantidade de bytes lidos
-    buffer.flip(); //limite=posicao
 
-    // If no data, close the connection
-    if (buffer.limit()==0) { //depois de read e flip, retorna quantos bytes foram lidos
-      return false;
+    //get the client data only that one
+    ClientData client=(ClientData) writerkey.attachment();
+
+
+    ByteBuffer readBuffer=ByteBuffer.allocate(bufsize);
+
+    int bytesRead=sc.read(readBuffer);
+
+    // Client disconnected
+    if (bytesRead == -1) {
+    	return false;
     }
 
-    // Decode and print the message to stdout
-    String message = decoder.decode(buffer).toString();
-    // System.out.print( message );
-
-    if (writerkey.attachment()==null) {
-      writerkey.attach(message.trim()); //.trim() remove o \n para o nome ficar nick: asdadasd
-      return true; //ninguem ve ana: ana
+    // No data currently available
+    if (bytesRead == 0) {
+    	return true;
     }
-    //Volta para a mesma socket
-    //sc.write(buffer);
 
-    SocketChannel scwrite = null;
+    readBuffer.flip(); //limite=posicao
 
-    Set<SelectionKey> keys = selector.keys();
-    Iterator<SelectionKey> it = keys.iterator();
+    // Process every byte received
+    while(readBuffer.hasRemaining()) {
 
-    while(it.hasNext()) {
-      SelectionKey key = it.next();
-      if (key.channel() instanceof SocketChannel && key.isValid()) {
-        scwrite = (SocketChannel)key.channel();
-        scwrite.write(charset.encode(writerkey.attachment() + ": " + message));
-      }
-    }
-    return true;
+	byte nextByte=readBuffer.get();
+
+	if(nextByte=='\n'){
+
+		// A complete message has arrived
+		byte[] lineBytes =
+		client.pendingInput.toByteArray();
+
+		client.pendingInput.reset();
+
+		// Remove optional carriage return
+		int lineLength = lineBytes.length;
+
+		if(lineLength>0 && lineBytes[lineLength-1]=='\r'){
+			lineLength--;
+		}
+
+		// Decode the complete message
+		String message=new String(
+
+		lineBytes,
+		0,
+		lineLength,
+		StandardCharsets.UTF_8
+
+		);
+
+		// Process the complete message
+		processCompleteLine(
+
+		client,
+		selector,
+		message
+
+		);
+
+	} else {
+
+		// Save incomplete message data
+		client.pendingInput.write(nextByte);
+		}
+	}
+
+	return true;
+
   }
+	// Processes one complete message
+	static private void processCompleteLine(
+
+		ClientData sender,
+		Selector selector,
+		String message
+		
+		)throws IOException{
+
+	    // First complete message identifies the client
+	    if(sender.nickname==null){
+
+		sender.nickname=message.trim();
+
+		System.out.println(
+			"Client nickname: " + sender.nickname
+		);
+
+		return;
+	    }
+
+	    // Prepare the message for broadcasting
+	    String outgoingMessage=
+		    sender.nickname+": "+message+"\n";
+
+	    // Send to all connected clients
+	    for(SelectionKey key:selector.keys()){
+
+		if(key.isValid() && key.channel()instanceof SocketChannel) {
+
+		    SocketChannel target =
+			    (SocketChannel) key.channel();
+
+		    ByteBuffer outgoingBytes =
+			    StandardCharsets.UTF_8.encode(
+				    outgoingMessage
+			    );
+
+		    target.write(outgoingBytes);
+		}
+	    }
+	}
 }
