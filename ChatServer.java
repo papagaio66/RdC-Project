@@ -229,9 +229,31 @@ public class ChatServer { //servidor usa uma thread por cliente
 		)throws IOException{
 
 	//message
+	//
 	
-		if(message[0]=='/'){
+		if(message.lenght()==0){//se so fez \n ignoramos
+			return;
+		}
+
+		if(message.charAt(0)=='/'&& message.lenght()==1){//se mandou so / tratamos como um comando errado num special case para ser mais facil
+			return;//TODO
+		}
+	
+		if(message.charAt(0)=='/'&& message.charAt(1)!='/'){
 			//entao e um commando
+
+			int space_pos=message.indexOf(' ');
+			String command;
+			if(space_pos==-1){//nao tem espacos logo e so uma palavra
+				command=message.substring(1);
+			}
+			else{
+				command=message.substring(1,space_pos);
+			}
+			//agr temos command para saber qual commando
+
+
+
 
 		}
 	    // Prepare the message for broadcasting
