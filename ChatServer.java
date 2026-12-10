@@ -381,7 +381,6 @@ public class ChatServer {
 				    );
 
 				    break;
-				}
 				default:
 					send2user(sender, "ERROR");
 					break;
@@ -510,26 +509,16 @@ public class ChatServer {
 	    if (client.state == ClientState.INSIDE) {
 		String oldRoom = client.room;
 
-		broadcastToOthers(
-		    oldRoom,
-		    client,
-		    "LEFT " + client.nickname
-		);
+		broadcastToOthers(oldRoom, client, "LEFT " + client.nickname);
 
 		takefromroom(client, oldRoom);
 	    }
 
 	    if (!client.nickname.isEmpty()) {
-		names.remove(client.nickname);
-
-		if (usersByName.get(client.nickname) == client) {
-		    usersByName.remove(client.nickname);
-		}
+			names.remove(client.nickname);
+			if (usersByName.get(client.nickname) == client) {
+				usersByName.remove(client.nickname);
+			}
 	    }
-}
-
-
-
-
-
+	}
 }
