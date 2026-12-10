@@ -171,7 +171,9 @@ public class ChatClient {
                 if (!ok) printMessage("Erro ao sair da sala.\n");
                 break;
             case "/priv"://o
-                if (ok) printMessage("[PRIVADO para "+instr[1]+"] "+ instr[2]+"\n");
+                if (instr.length>2) {
+                    if (ok) printMessage("[PRIVADO para "+instr[1]+"] "+ instr[2]+"\n");
+                }
                 if (!ok) printMessage("Erro ao mandar mensagem privada.\n");
                 break;
 			default:
