@@ -348,7 +348,40 @@ public class ChatServer {
 
 					break;
 				case "priv":
+
+				    if (sender.state == ClientState.INIT || space_pos == -1) {
+					send2user(sender, "ERROR");
 					break;
+				    }
+
+				    String arguments = message.substring(space_pos + 1);
+
+				    int separator = arguments.indexOf(' ');
+
+				    if (separator <= 0 || separator == arguments.length() - 1) {
+					send2user(sender, "ERROR");
+					break;
+				    }
+
+				    String targetName = arguments.substring(0, separator);
+				    String privateMessage = arguments.substring(separator + 1);
+
+				    ClientData target = usersByName.get(targetName);
+
+				    if (target == null || target.detached) {
+					send2user(sender, "ERROR");
+					break;
+				    }
+
+				    send2user(sender, "OK");
+
+				    send2user(
+					target,
+					"PRIVATE " + sender.nickname + " " + privateMessage
+				    );
+
+				    break;
+				}
 				default:
 					send2user(sender, "ERROR");
 					break;
