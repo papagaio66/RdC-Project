@@ -265,7 +265,7 @@ public class ChatServer {
 						break;
 					}
 					String newname=message.substring(space_pos+1);
-					if(newname.length()==0){
+					if(newname.length()==0||newname.contains(" ")){
 						send2user(sender,"ERROR");
 						break;
 					}
