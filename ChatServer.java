@@ -330,7 +330,7 @@ public class ChatServer {
 
 					break;
 				case "leave":
-					if(sender.state!=ClientState.INSIDE){
+					if(space_pos!=-1||sender.state!=ClientState.INSIDE){
 						send2user(sender,"ERROR");
 						break;
 					}
@@ -341,6 +341,10 @@ public class ChatServer {
 
 					break;
 				case "bye":
+					if(space_pos!=-1){
+						send2user(sender,"ERROR");
+						break;
+					}
 					send2user(sender,"BYE");
 					detachClient(sender);
 					sender.closing=true;
