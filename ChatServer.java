@@ -5,7 +5,7 @@ import java.nio.channels.*;
 import java.nio.charset.*;
 import java.util.*;
 
-public class ChatServer { //servidor usa uma thread por cliente
+public class ChatServer {
   // A pre-allocated buffer for the received data
   static private final int bufsize = 16384;
 
@@ -121,7 +121,6 @@ public class ChatServer { //servidor usa uma thread por cliente
 
               // If the connection is dead, remove it from the selector
               // and close it
-              }
 		if (!ok) {
 		    ClientData client = (ClientData) key.attachment();
 
@@ -130,26 +129,34 @@ public class ChatServer { //servidor usa uma thread por cliente
 		    key.cancel();
 		    sc.close();
 		}
-            } catch( IOException ie ) {
+            } catch (IOException ie) {
 
-              // On exception, remove this channel from the selector
-              key.cancel();
+		    ClientData client = (ClientData) key.attachment();
 
-              try {
-                sc.close();
-              } catch( IOException ie2 ) { System.out.println( ie2 ); }
+		    detachClient(client);
 
-              System.out.println( "Closed "+sc );
-            }
+		    key.cancel();
+
+		    if (sc != null) {
+			try {
+			    sc.close();
+			} catch (IOException ignored) {
+			}
+		    }
+		}
           }
 
           //fazer output para o client receber o q lhe cabe receber
           if(key.isValid() && key.isWritable()){
             try{processOutput(key);}
-            catch(IOException ie){
-              key.cancel();
-              key.channel().close();
-            }
+	    catch(IOException ie){
+		    ClientData client = (ClientData) key.attachment();
+
+		    detachClient(client);
+
+		    key.cancel();
+		    key.channel().close();
+		}
           }
         }
 
@@ -201,6 +208,9 @@ public class ChatServer { //servidor usa uma thread por cliente
 		    String message=new String(lineBytes, 0, lineLength, StandardCharsets.UTF_8);
 		    // Process the complete message
 		    processCompleteLine(client, selector, message);
+		    if (client.closing) {
+				    return true;
+			}
 	    } 
       else {
 		    // Save incomplete message data
@@ -261,7 +271,7 @@ public class ChatServer { //servidor usa uma thread por cliente
 					}
 					String oldname=sender.nickname;
 
-					if(seder.nickname.equals(newname)){
+					if(sender.nickname.equals(newname)){
 						send2user(sender,"OK");
 						break;
 					}
@@ -406,10 +416,12 @@ public class ChatServer { //servidor usa uma thread por cliente
 
 	static private void takefromroom(ClientData client,String roomName){
 		Set<ClientData> users=salas.get(roomName);
+		if(users!=null){
 		users.remove(client);
 
 		if(users.isEmpty()){
 			salas.remove(roomName);
+		}
 		}
 
 		client.room="";
@@ -443,7 +455,9 @@ public class ChatServer { //servidor usa uma thread por cliente
 		String message) {
 
 	    Set<ClientData> users = salas.get(roomName);
-
+		if (users == null) {
+			return;
+		    }
 
 	    for (ClientData user : users) {
 		if (user != excluded) {
